@@ -1,10 +1,10 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import emailjs from "@emailjs/browser";
 import { Helmet } from "react-helmet-async";
 
 import AOS from "aos";
 import "aos/dist/aos.css";
+
 
 import {
     FaMapMarkerAlt,
@@ -21,180 +21,83 @@ import jobsData from "../data/jobsData";
 
 import "./career-details-style.css";
 
-// EMAILJS CONFIGURATION
-const serviceId =
-    import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
-
-const templateId =
-    import.meta.env.VITE_EMAILJS_CAREER_TEMPLATE_ID?.trim();
-
-const publicKey =
-    import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
-
-// Temporary diagnostic. Remove after verifying the deployment.
-console.table({
-    ServiceID: Boolean(serviceId),
-    TemplateID: Boolean(templateId),
-    PublicKey: Boolean(publicKey),
-});
-
 const CareerDetailsPage = () => {
 
     const { slug } = useParams();
 
     const [showPopup, setShowPopup] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    const [formStatus, setFormStatus] = useState({
-        type: "",
-        message: ""
-    });
-
-    const formRef = useRef(null);
 
     const job = jobsData.find(
         (item) => item.slug === slug
     );
 
 
-    // AOS INITIALIZATION
-    useEffect(() => {
+    const [status, setStatus] = useState("idle");
+    const pending = useRef(false);
+    const busy = status === "sending";
 
-        AOS.init({
-            duration: 1200,
-            once: false,
-            mirror: true,
-            offset: 80,
-            easing: "ease-out-cubic",
-        });
-
-    }, []);
-
-
-    // OPEN APPLICATION POPUP FROM URL HASH
-    useEffect(() => {
-
-        if (window.location.hash === "#apply" && job?.available) {
-            setShowPopup(true);
-        }
-
-    }, [slug, job?.available]);
-
-
-    // EMAILJS APPLICATION SUBMISSION
-    const handleApplicationSubmit = async (e) => {
-
-        e.preventDefault();
-
-        // Prevent duplicate submissions
-        if (isSubmitting) return;
-
-        // Check form reference
-        const form = formRef.current;
-
-        if (!form) {
-            console.error("Application form not found.");
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        if (pending.current || status === "success") return;
+        const form = event.currentTarget;
+        if (Array.from(form.elements).some(field => field.required && !field.value.trim())) {
+            setStatus("invalid");
             return;
         }
 
-        // Clear previous status
-        setFormStatus({
-            type: "",
-            message: ""
-        });
-
-        setIsSubmitting(true);
-
-        try {
-
-            // CHECK ENVIRONMENT VARIABLES
-            if (!serviceId || !templateId || !publicKey) {
-
-                setFormStatus({
-                    type: "error",
-                    message: "Applications are temporarily unavailable. Please try again later."
-                });
-                return;
-            }
-
-            // SEND FORM DATA TO EMAILJS
-            const response = await emailjs.sendForm(
-                serviceId,
-                templateId,
-                form,
-                {
-                    publicKey: publicKey
-                }
-            );
-
-
-            // CHECK EMAILJS RESPONSE
-
-            if (response.status !== 200) {
-                throw new Error("EmailJS could not accept your application.");
-            }
-
-
-            // SUCCESS MESSAGE
-            setFormStatus({
-                type: "success",
-                message: "Your job application has been submitted successfully!"
-            });
-
-
-            // RESET FORM AFTER SUCCESSFUL SUBMISSION
-            form.reset();
-
-
-        } catch (error) {
-            console.error("EmailJS submission failed", error?.status);
-            setFormStatus({
-                type: "error",
-                message: "Unable to submit your application. Please try again."
-            });
-        } finally {
-
-            // STOP LOADING
-            setIsSubmitting(false);
-
+        const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+        const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+        const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+        const missing = [
+            !serviceId && "VITE_EMAILJS_SERVICE_ID",
+            !templateId && "VITE_EMAILJS_CAREER_TEMPLATE_ID",
+            !publicKey && "VITE_EMAILJS_PUBLIC_KEY",
+        ].filter(Boolean);
+        if (missing.length) {
+            console.error("Careers missing settings:", missing.join(", "));
+            setStatus("config");
+            return;
         }
 
+        pending.current = true;
+        setStatus("sending");
+        try {
+            const result = await emailjs.sendForm(serviceId, templateId, form, { publicKey });
+            if (result.status !== 200) throw new Error();
+            form.reset();
+            setStatus("success");
+        } catch (error) {
+            console.error("Careers submission failed", Number(error?.status) || "unknown");
+            setStatus("error");
+        } finally {
+            pending.current = false;
+        }
     };
 
+    useEffect(() => {
+                        
+            AOS.init({
+    
+                duration: 1200,
+                once: false,
+                mirror: true,
+                offset: 80,
+                easing: "ease-out-cubic",
+            });
+    
+        }, []);
 
-    // CLOSE POPUP
-    const handleClosePopup = () => {
-
-        if (isSubmitting) return;
-
-        setShowPopup(false);
-
-        setFormStatus({
-            type: "",
-            message: ""
-        });
-
-    };
-
-
-    // JOB NOT FOUND
-    if (!job) {
-
-        return <h2>Job Not Found</h2>;
-
-    }
-
+    if (!job) return <h2>Job Not Found</h2>;
 
     return (
-
-        <>
-
+        <>  
             <Helmet>
 
                 {/* PAGE TITLE */}
                 <title>
                     {`${job.title} | Careers at Bonafide`}
                 </title>
+
 
 
                 {/* BASIC SEO */}
@@ -212,6 +115,7 @@ const CareerDetailsPage = () => {
                     name="robots"
                     content="index, follow"
                 />
+
 
 
                 {/* OPEN GRAPH SEO */}
@@ -246,6 +150,7 @@ const CareerDetailsPage = () => {
                 />
 
 
+
                 {/* TWITTER SEO */}
                 <meta
                     name="twitter:card"
@@ -268,6 +173,7 @@ const CareerDetailsPage = () => {
                 />
 
 
+
                 {/* CANONICAL URL */}
                 <link
                     rel="canonical"
@@ -275,7 +181,6 @@ const CareerDetailsPage = () => {
                 />
 
             </Helmet>
-
 
             {/* HERO */}
             <section className="career-details-hero">
@@ -286,21 +191,21 @@ const CareerDetailsPage = () => {
 
                         <div className="col-lg-9 text-center">
 
-                            <span
-                                className="career-detail-tag"
-                                data-aos="zoom-in"
+                            <span className="career-detail-tag"
+                                  data-aos="zoom-in"
                                 data-aos-delay="1200"
                             >
+
                                 Career Opportunity
+
                             </span>
 
-
-                            <h1
-                                className="career-detail-heading mt-4"
+                            <h1 className="career-detail-heading mt-4"
                                 data-aos="fade-up"
                                 data-aos-delay="1200"
                             >
                                 {job.title}
+
                             </h1>
 
                         </div>
@@ -328,39 +233,48 @@ const CareerDetailsPage = () => {
                                 {/* META */}
                                 <div className="career-meta">
 
-                                    <span
+                                    <span 
                                         data-aos="fade-up"
                                         data-aos-delay="900"
                                     >
-                                        <FaMapMarkerAlt />
-                                        {job.location}
-                                    </span>
 
+                                        <FaMapMarkerAlt />
+
+                                        {job.location}
+
+                                    </span>
 
                                     <span
                                         data-aos="fade-up"
                                         data-aos-delay="1000"
                                     >
-                                        <FaBriefcase />
-                                        {job.type}
-                                    </span>
 
+                                        <FaBriefcase />
+
+                                        {job.type}
+
+                                    </span>
 
                                     <span
                                         data-aos="fade-up"
                                         data-aos-delay="1100"
                                     >
-                                        <FaClock />
-                                        {job.experience}
-                                    </span>
 
+                                        <FaClock />
+
+                                        {job.experience}
+
+                                    </span>
 
                                     <span
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
+
                                         <FaMoneyBillWave />
+
                                         {job.salary}
+
                                     </span>
 
                                 </div>
@@ -370,44 +284,47 @@ const CareerDetailsPage = () => {
                                 {/* DESCRIPTION */}
                                 <div className="career-content">
 
-                                    <h3
+                                    <h3 
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
-                                        Job Overview
-                                    </h3>
 
+                                        Job Overview
+
+                                    </h3>
 
                                     <p
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
+
                                         {job.fullDescription}
+
                                     </p>
 
 
 
-                                    {/* RESPONSIBILITIES */}
-                                    <h3
-                                        className="mt-5"
+                                    <h3 className="mt-5"
                                         data-aos="fade-up"
                                         data-aos-delay="900"
                                     >
-                                        Responsibilities
-                                    </h3>
 
+                                        Responsibilities
+
+                                    </h3>
 
                                     <ul>
 
                                         {job.responsibilities.map(
                                             (item, index) => (
 
-                                                <li
-                                                    key={index}
+                                                <li key={index} 
                                                     data-aos="fade-up"
-                                                    data-aos-delay={index * 100}
-                                                >
+                                                    data-aos-delay={item.id * 100}
+                                >
+
                                                     {item}
+
                                                 </li>
 
                                             )
@@ -417,27 +334,27 @@ const CareerDetailsPage = () => {
 
 
 
-                                    {/* REQUIREMENTS */}
-                                    <h3
-                                        className="mt-5"
+                                    <h3 className="mt-5"
                                         data-aos="fade-up"
                                         data-aos-delay="900"
                                     >
-                                        Requirements
-                                    </h3>
 
+                                        Requirements
+
+                                    </h3>
 
                                     <ul>
 
                                         {job.requirements.map(
                                             (item, index) => (
 
-                                                <li
-                                                    key={index}
+                                                <li key={index}
                                                     data-aos="fade-up"
-                                                    data-aos-delay={index * 100}
+                                                    data-aos-delay={item.id * 100}
                                                 >
+
                                                     {item}
+
                                                 </li>
 
                                             )
@@ -452,41 +369,31 @@ const CareerDetailsPage = () => {
                                 {/* BUTTONS */}
                                 <div className="career-action mt-5">
 
+                                    <button
+                                        type="button"
+                                        className="apply-btn"
+                                        onClick={() => {
+                                            setStatus("idle");
+                                            setShowPopup(true);
+                                        }}
+                                        data-aos="fade-up"
+                                        data-aos-delay="900"
+                                    >
+                                        Apply Now
+                                    </button>
 
-                                    {/* APPLY NOW BUTTON */}
-                                    {job.available && (
-
-                                        <button
-                                            type="button"
-                                            className="apply-btn"
-                                            onClick={() => {
-
-                                                setFormStatus({
-                                                    type: "",
-                                                    message: ""
-                                                });
-
-                                                setShowPopup(true);
-
-                                            }}
-                                            data-aos="fade-up"
-                                            data-aos-delay="900"
-                                        >
-                                            Apply Now
-                                        </button>
-
-                                    )}
-
-
-                                    {/* BACK TO CAREERS */}
                                     <Link
                                         to="/career"
                                         className="back-btn"
+
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
+
                                         <FaArrowLeft />
+
                                         Back To Careers
+
                                     </Link>
 
                                 </div>
@@ -504,50 +411,51 @@ const CareerDetailsPage = () => {
 
 
             {/* APPLY POPUP */}
-            {showPopup && job.available && (
+            {showPopup && (
 
                 <div className="job-popup-overlay">
 
                     <div className="job-popup-box">
 
 
-                        {/* CLOSE BUTTON */}
+                        {/* CLOSE */}
                         <button
-                            type="button"
-                            className="popup-close-btn"
-                            onClick={handleClosePopup}
-                            disabled={isSubmitting}
-                            aria-label="Close application form"
+                            className="popup-close-btn" disabled={busy} aria-label="Close application"
+                            onClick={() =>
+                                setShowPopup(false)
+                            }
                         >
+
                             <FaTimes />
+
                         </button>
 
 
 
                         {/* HEADING */}
                         <span className="popup-tag">
+
                             Apply For Position
+
                         </span>
 
-
                         <h2 className="popup-heading">
+
                             {job.title}
+
                         </h2>
 
-
                         <p className="popup-subheading">
+
                             Complete the application form below
                             to apply for this position.
+
                         </p>
 
 
 
-                        {/* APPLICATION FORM */}
-                        <form
-                            className="popup-form"
-                            ref={formRef}
-                            onSubmit={handleApplicationSubmit}
-                        >
+                        {/* FORM */}
+                        <form className="popup-form" onSubmit={handleSubmit} aria-busy={busy}>
 
                             <div className="row g-4">
 
@@ -555,16 +463,16 @@ const CareerDetailsPage = () => {
                                 {/* JOB TITLE */}
                                 <div className="col-12">
 
-                                    <label htmlFor="application-jobtitle">
+                                    <label>
+
                                         Job Position
+
                                     </label>
 
                                     <input
-                                        id="application-jobtitle"
                                         type="text"
                                         value={job.title}
-                                        readOnly
-                                        name="jobtitle"
+                                        readOnly name="jobtitle"
                                     />
 
                                 </div>
@@ -574,19 +482,15 @@ const CareerDetailsPage = () => {
                                 {/* NAME */}
                                 <div className="col-md-6">
 
-                                    <label htmlFor="application-name">
+                                    <label>
+
                                         Full Name
+
                                     </label>
 
                                     <input
-                                        id="application-name"
                                         type="text"
-                                        placeholder="Enter your name"
-                                        name="name"
-                                        required
-                                        minLength="2"
-                                        maxLength="100"
-                                        autoComplete="name"
+                                        placeholder="Enter your name" name="name" required
                                     />
 
                                 </div>
@@ -596,17 +500,15 @@ const CareerDetailsPage = () => {
                                 {/* EMAIL */}
                                 <div className="col-md-6">
 
-                                    <label htmlFor="application-email">
+                                    <label>
+
                                         Email Address
+
                                     </label>
 
                                     <input
-                                        id="application-email"
                                         type="email"
-                                        placeholder="Enter your email"
-                                        name="email"
-                                        required
-                                        autoComplete="email"
+                                        placeholder="Enter your email" name="email" required
                                     />
 
                                 </div>
@@ -616,56 +518,51 @@ const CareerDetailsPage = () => {
                                 {/* PHONE */}
                                 <div className="col-md-6">
 
-                                    <label htmlFor="application-phone">
+                                    <label>
+
                                         Phone Number
+
                                     </label>
 
                                     <input
-                                        id="application-phone"
                                         type="tel"
-                                        placeholder="Enter phone number"
-                                        name="phone"
-                                        required
-                                        autoComplete="tel"
+                                        placeholder="Enter phone number" name="phone" required
                                     />
 
                                 </div>
+
+                                 
 
 
 
                                 {/* EXPERIENCE */}
                                 <div className="col-md-6">
 
-                                    <label htmlFor="application-experience">
+                                    <label>
+
                                         Experience
+
                                     </label>
 
                                     <input
-                                        id="application-experience"
                                         type="text"
-                                        placeholder="Years of experience"
-                                        name="experience"
-                                        required
+                                        placeholder="Years of experience" name="experience" required
                                     />
 
                                 </div>
 
-
-
                                 {/* ADDRESS */}
                                 <div className="col-md-12">
 
-                                    <label htmlFor="application-address">
+                                    <label>
+
                                         Your Current Address
+
                                     </label>
 
                                     <input
-                                        id="application-address"
                                         type="text"
-                                        placeholder="Current Address"
-                                        name="address"
-                                        required
-                                        autoComplete="street-address"
+                                        placeholder="Current Address" name="address" required
                                     />
 
                                 </div>
@@ -675,98 +572,50 @@ const CareerDetailsPage = () => {
                                 {/* MESSAGE */}
                                 <div className="col-12">
 
-                                    <label htmlFor="application-message">
+                                    <label>
+
                                         Message
+
                                     </label>
 
                                     <textarea
-                                        id="application-message"
                                         rows="5"
-                                        placeholder="Write your message..."
-                                        name="message"
-                                        required
+                                        placeholder="Write your message..." name="message" required
                                     ></textarea>
 
                                 </div>
 
-
-
-                                {/* RESUME UPLOAD - TEMPORARILY DISABLED */}
-
-                                {/*
-                                <div className="col-12">
-
-                                    <label>
-                                        Upload Resume
-                                    </label>
-
-                                    <input
-                                        type="file"
-                                        className="file-input"
-                                        accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
-                                        name="resume"
-                                    />
-
-                                    <small className="file-note">
-                                        Allowed files:
-                                        JPG, PNG, PDF, DOC, DOCX
-                                    </small>
-
-                                </div>
-                                */}
-
-
-
                                 {/* PORTFOLIO LINK */}
                                 <div className="col-12">
 
-                                    <label htmlFor="application-portfoliourl">
-                                        Resume/Portfolio Link{" "}
-                                        <small style={{ color: "red" }}>
-                                            (optional)
-                                        </small>
+                                    <label>
+
+                                        Resume or Portfolio Link <small style={{color:"red",}}>(optional)</small>
+
                                     </label>
 
                                     <input
-                                        id="application-portfoliourl"
                                         type="url"
-                                        placeholder="https://yourportfolio.com"
-                                        name="portfoliourl"
+                                        placeholder="https://yourportfolio.com" name="portfoliourl"
                                     />
 
                                 </div>
 
 
 
-                                {/* SUBMIT BUTTON */}
+                                <div className="col-12" role="status" aria-live="polite">
+                                    {status === "invalid" && "Please complete all required fields."}
+                                    {status === "config" && "Applications are temporarily unavailable. Please try again later."}
+                                    {status === "error" && "We could not send your application. Please try again."}
+                                    {status === "success" && "Your application has been submitted. Thank you!"}
+                                </div>
                                 <div className="col-12">
-
-
-                                    {/* FORM STATUS */}
-                                    {formStatus.message && (
-
-                                        <div
-                                            className={`application-message ${formStatus.type}`}
-                                            role="status"
-                                            aria-live="polite"
-                                        >
-                                            {formStatus.message}
-                                        </div>
-
-                                    )}
-
-
-
-                                    {/* SUBMIT */}
                                     <button
                                         type="submit"
                                         className="submit-job-btn"
-                                        disabled={isSubmitting}
+                                        disabled={busy || status === "success"}
                                     >
-                                        {isSubmitting
-                                            ? "Submitting Application..."
-                                            : "Submit Application"
-                                        }
+                                        {busy ? "Sending…" : status === "success" ? "Submitted" : "Submit Application"}
                                     </button>
 
                                 </div>
@@ -782,9 +631,7 @@ const CareerDetailsPage = () => {
             )}
 
         </>
-
     );
-
 };
 
 export default CareerDetailsPage;
