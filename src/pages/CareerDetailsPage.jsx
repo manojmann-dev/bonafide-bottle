@@ -44,13 +44,11 @@ const CareerDetailsPage = () => {
     useEffect(() => {
 
         AOS.init({
-
             duration: 1200,
             once: false,
             mirror: true,
             offset: 80,
             easing: "ease-out-cubic",
-
         });
 
     }, []);
@@ -71,60 +69,39 @@ const CareerDetailsPage = () => {
 
         e.preventDefault();
 
+        // Prevent duplicate submissions
         if (isSubmitting) return;
 
+        // Check form reference
         const form = formRef.current;
 
-        if (!form) return;
-
-
-        /*
-        ==========================================
-        RESUME FILE VALIDATION - TEMPORARILY DISABLED
-        ==========================================
-
-        const resume = form.elements.resume.files[0];
-
-        if (resume) {
-
-            const allowedExtensions =
-                /\.(pdf|doc|docx|jpg|jpeg|png)$/i;
-
-            if (!allowedExtensions.test(resume.name)) {
-
-                setFormStatus({
-                    type: "error",
-                    message: "Please upload a PDF, DOC, DOCX, JPG or PNG file."
-                });
-
-                return;
-            }
-
-            if (resume.size > 5 * 1024 * 1024) {
-
-                setFormStatus({
-                    type: "error",
-                    message: "Resume must be smaller than 5 MB."
-                });
-
-                return;
-            }
+        if (!form) {
+            console.error("Application form not found.");
+            return;
         }
 
-        ==========================================
-        */
-
-
-        setIsSubmitting(true);
-
+        // Clear previous status
         setFormStatus({
             type: "",
             message: ""
         });
 
+        // Check form values in Console
+        const formData = new FormData(form);
+
+        console.log("========== CAREER FORM DATA ==========");
+
+        for (const [key, value] of formData.entries()) {
+            console.log(`${key}:`, value);
+        }
+
+        console.log("======================================");
+
+        setIsSubmitting(true);
 
         try {
 
+            // EMAILJS CONFIGURATION
             const serviceId =
                 import.meta.env.VITE_EMAILJS_SERVICE_ID;
 
@@ -135,53 +112,101 @@ const CareerDetailsPage = () => {
                 import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
 
+            console.log("========== EMAILJS CONFIGURATION ==========");
+            console.log("Service ID:", serviceId);
+            console.log("Template ID:", templateId);
+            console.log("Public Key Available:", Boolean(publicKey));
+            console.log("===========================================");
+
+
+            // CHECK ENVIRONMENT VARIABLES
             if (!serviceId || !templateId || !publicKey) {
 
-                throw new Error("EmailJS configuration is missing.");
+                throw new Error(
+                    "EmailJS configuration is missing. Please check your .env file."
+                );
 
             }
 
 
-            await emailjs.sendForm(
+            console.log("Sending application request to EmailJS...");
 
+
+            // SEND FORM DATA TO EMAILJS
+            const response = await emailjs.sendForm(
                 serviceId,
                 templateId,
                 form,
-                { publicKey }
-
+                {
+                    publicKey: publicKey
+                }
             );
 
 
+            // CHECK EMAILJS RESPONSE
+            console.log("========== EMAILJS RESPONSE ==========");
+            console.log("Status:", response.status);
+            console.log("Response:", response.text);
+            console.log("======================================");
+
+
+            if (response.status !== 200) {
+                throw new Error("EmailJS could not accept your application.");
+            }
+
+
+            // SUCCESS MESSAGE
             setFormStatus({
-
                 type: "success",
-
                 message: "Your job application has been submitted successfully!"
-
             });
 
 
+            // RESET FORM AFTER SUCCESSFUL SUBMISSION
             form.reset();
 
 
         } catch (error) {
 
-            console.error("Career application error:", error);
+            // ERROR DETAILS IN CONSOLE
+            console.error("========== EMAILJS ERROR ==========");
+            console.error("Error:", error);
+            console.error("Status:", error?.status);
+            console.error("Message:", error?.text || error?.message);
+            console.error("===================================");
 
+
+            // ERROR MESSAGE
             setFormStatus({
-
                 type: "error",
-
-                message: "Unable to submit your application. Please try again."
-
+                message:
+                    error?.text ||
+                    error?.message ||
+                    "Unable to submit your application. Please try again."
             });
 
 
         } finally {
 
+            // STOP LOADING
             setIsSubmitting(false);
 
         }
+
+    };
+
+
+    // CLOSE POPUP
+    const handleClosePopup = () => {
+
+        if (isSubmitting) return;
+
+        setShowPopup(false);
+
+        setFormStatus({
+            type: "",
+            message: ""
+        });
 
     };
 
@@ -202,9 +227,7 @@ const CareerDetailsPage = () => {
 
                 {/* PAGE TITLE */}
                 <title>
-
                     {`${job.title} | Careers at Bonafide`}
-
                 </title>
 
 
@@ -302,9 +325,7 @@ const CareerDetailsPage = () => {
                                 data-aos="zoom-in"
                                 data-aos-delay="1200"
                             >
-
                                 Career Opportunity
-
                             </span>
 
 
@@ -313,9 +334,7 @@ const CareerDetailsPage = () => {
                                 data-aos="fade-up"
                                 data-aos-delay="1200"
                             >
-
                                 {job.title}
-
                             </h1>
 
                         </div>
@@ -347,11 +366,8 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="900"
                                     >
-
                                         <FaMapMarkerAlt />
-
                                         {job.location}
-
                                     </span>
 
 
@@ -359,11 +375,8 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="1000"
                                     >
-
                                         <FaBriefcase />
-
                                         {job.type}
-
                                     </span>
 
 
@@ -371,11 +384,8 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="1100"
                                     >
-
                                         <FaClock />
-
                                         {job.experience}
-
                                     </span>
 
 
@@ -383,11 +393,8 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
-
                                         <FaMoneyBillWave />
-
                                         {job.salary}
-
                                     </span>
 
                                 </div>
@@ -401,9 +408,7 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
-
                                         Job Overview
-
                                     </h3>
 
 
@@ -411,9 +416,7 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
-
                                         {job.fullDescription}
-
                                     </p>
 
 
@@ -424,9 +427,7 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="900"
                                     >
-
                                         Responsibilities
-
                                     </h3>
 
 
@@ -440,9 +441,7 @@ const CareerDetailsPage = () => {
                                                     data-aos="fade-up"
                                                     data-aos-delay={index * 100}
                                                 >
-
                                                     {item}
-
                                                 </li>
 
                                             )
@@ -458,9 +457,7 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="900"
                                     >
-
                                         Requirements
-
                                     </h3>
 
 
@@ -474,9 +471,7 @@ const CareerDetailsPage = () => {
                                                     data-aos="fade-up"
                                                     data-aos-delay={index * 100}
                                                 >
-
                                                     {item}
-
                                                 </li>
 
                                             )
@@ -490,20 +485,6 @@ const CareerDetailsPage = () => {
 
                                 {/* BUTTONS */}
                                 <div className="career-action mt-5">
-
-
-                                    {/* OLD APPLY BUTTON - DISABLED */}
-
-                                    {/*
-                                    <button
-                                        className="apply-btn"
-                                        onClick={() => setShowPopup(true)}
-                                        data-aos="fade-up"
-                                        data-aos-delay="900"
-                                    >
-                                        Apply Now
-                                    </button>
-                                    */}
 
 
                                     {/* APPLY NOW BUTTON */}
@@ -525,9 +506,7 @@ const CareerDetailsPage = () => {
                                             data-aos="fade-up"
                                             data-aos-delay="900"
                                         >
-
                                             Apply Now
-
                                         </button>
 
                                     )}
@@ -540,11 +519,8 @@ const CareerDetailsPage = () => {
                                         data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
-
                                         <FaArrowLeft />
-
                                         Back To Careers
-
                                     </Link>
 
                                 </div>
@@ -562,7 +538,7 @@ const CareerDetailsPage = () => {
 
 
             {/* APPLY POPUP */}
-            {showPopup && (
+            {showPopup && job.available && (
 
                 <div className="job-popup-overlay">
 
@@ -573,44 +549,29 @@ const CareerDetailsPage = () => {
                         <button
                             type="button"
                             className="popup-close-btn"
-                            onClick={() => {
-
-                                setShowPopup(false);
-
-                                setFormStatus({
-                                    type: "",
-                                    message: ""
-                                });
-
-                            }}
+                            onClick={handleClosePopup}
+                            disabled={isSubmitting}
+                            aria-label="Close application form"
                         >
-
                             <FaTimes />
-
                         </button>
 
 
 
                         {/* HEADING */}
                         <span className="popup-tag">
-
                             Apply For Position
-
                         </span>
 
 
                         <h2 className="popup-heading">
-
                             {job.title}
-
                         </h2>
 
 
                         <p className="popup-subheading">
-
                             Complete the application form below
                             to apply for this position.
-
                         </p>
 
 
@@ -628,14 +589,12 @@ const CareerDetailsPage = () => {
                                 {/* JOB TITLE */}
                                 <div className="col-12">
 
-                                    <label>
-
+                                    <label htmlFor="application-jobtitle">
                                         Job Position
-
                                     </label>
 
-
                                     <input
+                                        id="application-jobtitle"
                                         type="text"
                                         value={job.title}
                                         readOnly
@@ -649,20 +608,19 @@ const CareerDetailsPage = () => {
                                 {/* NAME */}
                                 <div className="col-md-6">
 
-                                    <label>
-
+                                    <label htmlFor="application-name">
                                         Full Name
-
                                     </label>
 
-
                                     <input
+                                        id="application-name"
                                         type="text"
                                         placeholder="Enter your name"
                                         name="name"
                                         required
                                         minLength="2"
                                         maxLength="100"
+                                        autoComplete="name"
                                     />
 
                                 </div>
@@ -672,18 +630,17 @@ const CareerDetailsPage = () => {
                                 {/* EMAIL */}
                                 <div className="col-md-6">
 
-                                    <label>
-
+                                    <label htmlFor="application-email">
                                         Email Address
-
                                     </label>
 
-
                                     <input
+                                        id="application-email"
                                         type="email"
                                         placeholder="Enter your email"
                                         name="email"
                                         required
+                                        autoComplete="email"
                                     />
 
                                 </div>
@@ -693,18 +650,17 @@ const CareerDetailsPage = () => {
                                 {/* PHONE */}
                                 <div className="col-md-6">
 
-                                    <label>
-
+                                    <label htmlFor="application-phone">
                                         Phone Number
-
                                     </label>
 
-
                                     <input
+                                        id="application-phone"
                                         type="tel"
                                         placeholder="Enter phone number"
                                         name="phone"
                                         required
+                                        autoComplete="tel"
                                     />
 
                                 </div>
@@ -714,14 +670,12 @@ const CareerDetailsPage = () => {
                                 {/* EXPERIENCE */}
                                 <div className="col-md-6">
 
-                                    <label>
-
+                                    <label htmlFor="application-experience">
                                         Experience
-
                                     </label>
 
-
                                     <input
+                                        id="application-experience"
                                         type="text"
                                         placeholder="Years of experience"
                                         name="experience"
@@ -735,18 +689,17 @@ const CareerDetailsPage = () => {
                                 {/* ADDRESS */}
                                 <div className="col-md-12">
 
-                                    <label>
-
+                                    <label htmlFor="application-address">
                                         Your Current Address
-
                                     </label>
 
-
                                     <input
+                                        id="application-address"
                                         type="text"
                                         placeholder="Current Address"
                                         name="address"
                                         required
+                                        autoComplete="street-address"
                                     />
 
                                 </div>
@@ -756,14 +709,12 @@ const CareerDetailsPage = () => {
                                 {/* MESSAGE */}
                                 <div className="col-12">
 
-                                    <label>
-
+                                    <label htmlFor="application-message">
                                         Message
-
                                     </label>
 
-
                                     <textarea
+                                        id="application-message"
                                         rows="5"
                                         placeholder="Write your message..."
                                         name="message"
@@ -780,9 +731,7 @@ const CareerDetailsPage = () => {
                                 <div className="col-12">
 
                                     <label>
-
                                         Upload Resume
-
                                     </label>
 
                                     <input
@@ -793,10 +742,8 @@ const CareerDetailsPage = () => {
                                     />
 
                                     <small className="file-note">
-
                                         Allowed files:
                                         JPG, PNG, PDF, DOC, DOCX
-
                                     </small>
 
                                 </div>
@@ -807,20 +754,15 @@ const CareerDetailsPage = () => {
                                 {/* PORTFOLIO LINK */}
                                 <div className="col-12">
 
-                                    <label>
-
-                                        Resume/Portfolio Link
-
+                                    <label htmlFor="application-portfoliourl">
+                                        Resume/Portfolio Link{" "}
                                         <small style={{ color: "red" }}>
-
                                             (optional)
-
                                         </small>
-
                                     </label>
 
-
                                     <input
+                                        id="application-portfoliourl"
                                         type="url"
                                         placeholder="https://yourportfolio.com"
                                         name="portfoliourl"
@@ -842,9 +784,7 @@ const CareerDetailsPage = () => {
                                             role="status"
                                             aria-live="polite"
                                         >
-
                                             {formStatus.message}
-
                                         </div>
 
                                     )}
@@ -857,12 +797,10 @@ const CareerDetailsPage = () => {
                                         className="submit-job-btn"
                                         disabled={isSubmitting}
                                     >
-
                                         {isSubmitting
                                             ? "Submitting Application..."
                                             : "Submit Application"
                                         }
-
                                     </button>
 
                                 </div>
