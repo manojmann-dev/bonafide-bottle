@@ -5,7 +5,7 @@ import { Helmet } from "react-helmet-async";
 import AOS from "aos";
 import "aos/dist/aos.css";
 
-import "./contactus-style.css";
+import "./contactus-style.css"; 
 import {
     FaUser,
     FaEnvelope,
