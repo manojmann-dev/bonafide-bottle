@@ -330,7 +330,7 @@ const CareerDetailsPage = () => {
                                 {/* BUTTONS */}
                                 <div className="career-action mt-5">
 
-                                    {/* <button
+                                    { <button
                                         className="apply-btn"
                                         onClick={() =>
                                             setShowPopup(true)
@@ -341,15 +341,15 @@ const CareerDetailsPage = () => {
 
                                         Apply Now
 
-                                    </button> */}
+                                    </button> }
 
-                                    <a href="/contact-us"
+                                    {/* <a href="/contact-us"
                                         className="apply-btn"
                                         data-aos="fade-up"
                                         data-aos-delay="900"
                                     >
                                             Apply Now
-                                    </a>
+                                    </a> */}
 
                                     <Link
                                         to="/career"
