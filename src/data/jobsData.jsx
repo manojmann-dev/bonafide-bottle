@@ -118,6 +118,56 @@ const jobsData = [
         ],
     },
 
+{
+    id: 4,
+
+    slug: "general-manager",
+
+    title: "General Manager",
+
+    location: "London, UK",
+
+    type: "Full Time",
+
+    experience: "10+ Years",
+
+    salary: "$7k - $9k",
+
+    available: false,
+
+    description:
+        "Lead overall business operations, strategic planning, team management and organizational growth.",
+
+    fullDescription:
+        "We are looking for an experienced and results-driven General Manager to oversee daily business operations, drive organizational growth and ensure operational excellence. The ideal candidate will have strong leadership abilities, excellent business management skills and experience managing cross-functional teams. You will be responsible for developing business strategies, improving operational performance, managing budgets and building a productive work environment.",
+
+    responsibilities: [
+        "Oversee daily business operations and ensure smooth organizational functioning.",
+        "Develop and implement business strategies to achieve company goals.",
+        "Lead, manage and motivate cross-functional teams.",
+        "Monitor business performance, operational efficiency and key performance indicators.",
+        "Manage budgets, financial planning and resource allocation.",
+        "Identify new business opportunities and strategies for growth.",
+        "Build and maintain strong relationships with clients, partners and stakeholders.",
+        "Ensure company policies, quality standards and operational procedures are followed.",
+        "Prepare management reports and present business performance updates.",
+        "Drive continuous improvement and support long-term business development."
+    ],
+
+    requirements: [
+        "Bachelor's degree in Business Administration, Management or a related field.",
+        "Minimum 4+ years of experience in business or operations management.",
+        "Proven leadership and team management experience.",
+        "Strong strategic planning and decision-making abilities.",
+        "Excellent communication, negotiation and interpersonal skills.",
+        "Experience in budget management and business performance analysis.",
+        "Ability to manage multiple responsibilities and meet business objectives.",
+        "Strong problem-solving and organizational skills.",
+        "Proficiency in MS Office and business management tools.",
+        "Ability to work independently and lead teams in a fast-paced environment."
+    ],
+}
+    
 ];
 
 export default jobsData;
