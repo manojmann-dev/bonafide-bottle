@@ -21,6 +21,23 @@ import jobsData from "../data/jobsData";
 
 import "./career-details-style.css";
 
+// EMAILJS CONFIGURATION
+const serviceId =
+    import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
+
+const templateId =
+    import.meta.env.VITE_EMAILJS_CAREER_TEMPLATE_ID?.trim();
+
+const publicKey =
+    import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
+
+// Temporary diagnostic. Remove after verifying the deployment.
+console.table({
+    ServiceID: Boolean(serviceId),
+    TemplateID: Boolean(templateId),
+    PublicKey: Boolean(publicKey),
+});
+
 const CareerDetailsPage = () => {
 
     const { slug } = useParams();
@@ -86,51 +103,19 @@ const CareerDetailsPage = () => {
             message: ""
         });
 
-        // Check form values in Console
-        const formData = new FormData(form);
-
-        console.log("========== CAREER FORM DATA ==========");
-
-        for (const [key, value] of formData.entries()) {
-            console.log(`${key}:`, value);
-        }
-
-        console.log("======================================");
-
         setIsSubmitting(true);
 
         try {
 
-            // EMAILJS CONFIGURATION
-            const serviceId =
-                import.meta.env.VITE_EMAILJS_SERVICE_ID;
-
-            const templateId =
-                import.meta.env.VITE_EMAILJS_CAREER_TEMPLATE_ID;
-
-            const publicKey =
-                import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
-
-            console.log("========== EMAILJS CONFIGURATION ==========");
-            console.log("Service ID:", serviceId);
-            console.log("Template ID:", templateId);
-            console.log("Public Key Available:", Boolean(publicKey));
-            console.log("===========================================");
-
-
             // CHECK ENVIRONMENT VARIABLES
             if (!serviceId || !templateId || !publicKey) {
 
-                throw new Error(
-                    "EmailJS configuration is missing. Please check your .env file."
-                );
-
+                setFormStatus({
+                    type: "error",
+                    message: "Applications are temporarily unavailable. Please try again later."
+                });
+                return;
             }
-
-
-            console.log("Sending application request to EmailJS...");
-
 
             // SEND FORM DATA TO EMAILJS
             const response = await emailjs.sendForm(
@@ -144,11 +129,6 @@ const CareerDetailsPage = () => {
 
 
             // CHECK EMAILJS RESPONSE
-            console.log("========== EMAILJS RESPONSE ==========");
-            console.log("Status:", response.status);
-            console.log("Response:", response.text);
-            console.log("======================================");
-
 
             if (response.status !== 200) {
                 throw new Error("EmailJS could not accept your application.");
@@ -167,25 +147,11 @@ const CareerDetailsPage = () => {
 
 
         } catch (error) {
-
-            // ERROR DETAILS IN CONSOLE
-            console.error("========== EMAILJS ERROR ==========");
-            console.error("Error:", error);
-            console.error("Status:", error?.status);
-            console.error("Message:", error?.text || error?.message);
-            console.error("===================================");
-
-
-            // ERROR MESSAGE
+            console.error("EmailJS submission failed", error?.status);
             setFormStatus({
                 type: "error",
-                message:
-                    error?.text ||
-                    error?.message ||
-                    "Unable to submit your application. Please try again."
+                message: "Unable to submit your application. Please try again."
             });
-
-
         } finally {
 
             // STOP LOADING
