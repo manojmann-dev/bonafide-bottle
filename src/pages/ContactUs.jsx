@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import emailjs from "@emailjs/browser";
 import { Helmet } from "react-helmet-async";
 
@@ -6,7 +6,14 @@ import AOS from "aos";
 import "aos/dist/aos.css";
 
 import "./contactus-style.css";
-import { TbLocation } from "react-icons/tb";
+import {
+    FaUser,
+    FaEnvelope,
+    FaPhoneAlt,
+    FaBuilding,
+    FaWineBottle,
+    FaCalendarAlt,
+} from "react-icons/fa";
 import { PiMapPinLight } from "react-icons/pi";
 import { PiPhoneLight } from "react-icons/pi";
 import { PiEnvelopeLight } from "react-icons/pi";
@@ -15,7 +22,7 @@ import { PiClockLight } from "react-icons/pi";
 
 const ContactSection = () => {
     useEffect(() => {
-        
+
         AOS.init({
 
             duration: 1200,
@@ -32,6 +39,7 @@ const ContactSection = () => {
 
     }, []);
 
+    const pending = useRef(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formStatus, setFormStatus] = useState({
         type: "",
@@ -41,21 +49,30 @@ const ContactSection = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (isSubmitting) return;
+        if (pending.current) return;
 
         const form = e.currentTarget;
+        if (Array.from(form.elements).some(field => field.required && !field.value.trim())) {
+            setFormStatus({ type: "error", message: "Please complete all required fields." });
+            return;
+        }
+        pending.current = true;
         setIsSubmitting(true);
         setFormStatus({ type: "", message: "" });
 
         try {
-            const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-            const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-            const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+            const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
+            const templateId =
+                import.meta.env.VITE_EMAILJS_ENQUIRY_TEMPLATE_ID?.trim() ||
+                import.meta.env.VITE_EMAILJS_TEMPLATE_ID?.trim();
+            const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
 
             if (!serviceId || !templateId || !publicKey) {
-                throw new Error(
-                    "EmailJS configuration is missing. Check your VITE_EMAILJS variables in the .env file."
-                );
+                setFormStatus({
+                    type: "error",
+                    message: "Online enquiries are temporarily unavailable. Please contact us directly.",
+                });
+                return;
             }
 
             await emailjs.sendForm(
@@ -71,12 +88,13 @@ const ContactSection = () => {
             });
             form.reset();
         } catch (error) {
-            console.error("EmailJS submission failed:", error);
+            console.error("EmailJS enquiry failed", Number(error?.status) || "unknown");
             setFormStatus({
                 type: "error",
                 message: "Sorry, your enquiry could not be sent. Please check your details and try again.",
             });
         } finally {
+            pending.current = false;
             setIsSubmitting(false);
         }
     };
@@ -180,11 +198,11 @@ const ContactSection = () => {
                             <div className="col-md-12">
                                 <div className="header-banner">
                                     <h1 className="abt-banner-head"
-                                        data-aos="fade-up" 
+                                        data-aos="fade-up"
                                         data-aos-delay="1000"
                                     > Contact Us</h1>
                                     <p
-                                        data-aos="fade-up" 
+                                        data-aos="fade-up"
                                         data-aos-delay="1000"
                                     > Connect with Bonafide for elegant glass bottled water solutions. </p>
                                 </div>
@@ -201,7 +219,7 @@ const ContactSection = () => {
                         <div className="text-center mb-5">
 
                             <span className="text-uppercase contact-tagline"
-                                data-aos="fade-up" 
+                                data-aos="fade-up"
                                 data-aos-delay="1000"
                             >
 
@@ -210,7 +228,7 @@ const ContactSection = () => {
                             </span>
 
                             <h2 className="contact-heading mt-3"
-                                data-aos="fade-up" 
+                                data-aos="fade-up"
                                 data-aos-delay="1200"
                             >
 
@@ -219,7 +237,7 @@ const ContactSection = () => {
                             </h2>
 
                             <p className="contact-description mx-auto mt-3"
-                                data-aos="fade-up" 
+                                data-aos="fade-up"
                                 data-aos-delay="1300"
                             >
 
@@ -243,7 +261,7 @@ const ContactSection = () => {
 
                                     {/* CONTACT CARD */}
                                     <div className="contact-info-card"
-                                        data-aos="fade-up" 
+                                        data-aos="fade-up"
                                         data-aos-delay="1000"
                                     >
 
@@ -263,8 +281,8 @@ const ContactSection = () => {
 
                                             <p className="mb-0 text-muted">
 
-                                                Village Kandola Kalan, Talwan Road, 
-                                                Near Gurdwara Alsheed Baba Natha Singh, 
+                                                Village Kandola Kalan, Talwan Road,
+                                                Near Gurdwara Alsheed Baba Natha Singh,
                                                 Nurmahal, Dist-Jalandhar, Punjab
 
                                             </p>
@@ -277,7 +295,7 @@ const ContactSection = () => {
 
                                     {/* CONTACT CARD */}
                                     <div className="contact-info-card"
-                                        data-aos="fade-up" 
+                                        data-aos="fade-up"
                                         data-aos-delay="1200"
                                     >
 
@@ -309,7 +327,7 @@ const ContactSection = () => {
 
                                     {/* CONTACT CARD */}
                                     <div className="contact-info-card"
-                                        data-aos="fade-up" 
+                                        data-aos="fade-up"
                                         data-aos-delay="1400"
                                     >
 
@@ -341,7 +359,7 @@ const ContactSection = () => {
 
                                     {/* CONTACT CARD */}
                                     <div className="contact-info-card"
-                                        data-aos="fade-up" 
+                                        data-aos="fade-up"
                                         data-aos-delay="1600"
                                     >
 
@@ -384,128 +402,233 @@ const ContactSection = () => {
 
                                     <form onSubmit={handleSubmit}>
 
-                                        <div className="row g-4">
+                                        <div className="row g-4"
+                                            data-aos="zoom-in"
+                                            data-aos-delay="1200"
+                                        >
 
 
-                                            {/* NAME */}
-                                            <div className="col-md-6" 
-                                                data-aos="fade-up" 
-                                                data-aos-delay="1200"
-                                            >
+                                            {/* FULL NAME */}
+                                            <div className="col-md-6">
 
-                                                <label className="form-label">
+                                                <label htmlFor="contact-fullname" className="form-label">
 
                                                     Full Name
 
                                                 </label>
 
-                                                <input
-                                                    type="text"
-                                                    className="form-control custom-input"
-                                                    placeholder="Enter your name"
-                                                    name="fullname"
-                                                    maxLength={100}
-                                                    autoComplete="name"
-                                                    required
-                                                />
+                                                <div className="input-group custom-group">
+
+                                                    <span className="input-group-text">
+
+                                                        <FaUser />
+
+                                                    </span>
+
+                                                    <input
+                                                        type="text"
+                                                        id="contact-fullname" name="fullname"
+                                                        className="form-control custom-input"
+                                                        placeholder="Enter your full name"
+                                                        autoComplete="name"
+                                                        required
+                                                        maxLength={100}
+                                                    />
+
+                                                </div>
 
                                             </div>
 
 
 
                                             {/* EMAIL */}
-                                            <div className="col-md-6"
-                                                data-aos="fade-up" 
-                                                data-aos-delay="1200"
-                                            >
+                                            <div className="col-md-6">
 
-                                                <label className="form-label">
+                                                <label htmlFor="contact-youremail" className="form-label">
 
                                                     Email Address
 
                                                 </label>
 
-                                                <input
-                                                    type="email"
-                                                    className="form-control custom-input"
-                                                    placeholder="Enter your email"
-                                                    name="youremail"
-                                                    maxLength={254}
-                                                    autoComplete="email"
-                                                    required
-                                                />
+                                                <div className="input-group custom-group">
+
+                                                    <span className="input-group-text">
+
+                                                        <FaEnvelope />
+
+                                                    </span>
+
+                                                    <input
+                                                        type="email"
+                                                        id="contact-youremail" name="youremail"
+                                                        className="form-control custom-input"
+                                                        placeholder="Enter your email"
+                                                        autoComplete="email"
+                                                        required
+                                                        maxLength={254}
+                                                    />
+
+                                                </div>
 
                                             </div>
 
 
 
                                             {/* PHONE */}
-                                            <div className="col-md-6"
-                                                    data-aos="fade-up" 
-                                                    data-aos-delay="1200"
-                                            >
+                                            <div className="col-md-6">
 
-                                                <label className="form-label">
+                                                <label htmlFor="contact-yourphone" className="form-label">
 
                                                     Phone Number
 
                                                 </label>
 
-                                                <input
-                                                    type="text"
-                                                    className="form-control custom-input"
-                                                    placeholder="Enter phone number"
-                                                    name="yourphone"
-                                                    maxLength={30}
-                                                    autoComplete="tel"
-                                                    required
-                                                />
+                                                <div className="input-group custom-group">
+
+                                                    <span className="input-group-text">
+
+                                                        <FaPhoneAlt />
+
+                                                    </span>
+
+                                                    <input
+                                                        type="tel"
+                                                        id="contact-yourphone" name="yourphone"
+                                                        className="form-control custom-input"
+                                                        placeholder="Enter your phone number"
+                                                        autoComplete="tel"
+                                                        required
+                                                        maxLength={30}
+                                                    />
+
+                                                </div>
 
                                             </div>
 
 
 
-                                            {/* SUBJECT */}
-                                            <div className="col-md-6"
-                                                    data-aos="fade-up" 
-                                                    data-aos-delay="1200"
-                                            >
+                                            {/* BUSINESS NAME */}
+                                            <div className="col-md-6">
 
-                                                <label className="form-label">
+                                                <label htmlFor="contact-business_name" className="form-label">
 
-                                                    Subject
+                                                    Business Name
 
                                                 </label>
 
-                                                <input
-                                                    type="text"
-                                                    className="form-control custom-input"
-                                                    placeholder="Enter subject"
-                                                    name="subject"
-                                                />
+                                                <div className="input-group custom-group">
+
+                                                    <span className="input-group-text">
+
+                                                        <FaBuilding />
+
+                                                    </span>
+
+                                                    <input
+                                                        type="text"
+                                                        id="contact-business_name" name="business_name"
+                                                        className="form-control custom-input"
+                                                        placeholder="Enter business name"
+                                                        maxLength={150}
+                                                    />
+
+                                                </div>
+
+                                            </div>
+
+
+
+                                            {/* SERVICE TYPE */}
+                                            <div className="col-md-6">
+
+                                                <label htmlFor="contact-service_type" className="form-label">
+
+                                                    Service Type
+
+                                                </label>
+
+                                                <div className="input-group custom-group">
+
+                                                    <span className="input-group-text">
+
+                                                        <FaWineBottle />
+
+                                                    </span>
+
+                                                    <select
+                                                        id="contact-service_type" name="service_type"
+                                                        className="form-select custom-input"
+                                                        defaultValue=""
+                                                        required
+                                                    >
+
+                                                        <option value="" disabled>
+                                                            Select Service
+                                                        </option>
+
+                                                        <option value="Hotels & Restaurants">
+                                                            Hotels & Restaurants
+                                                        </option>
+
+                                                        <option value="Events & Weddings">
+                                                            Events & Weddings
+                                                        </option>
+
+                                                        <option value="Corporate Supply">
+                                                            Corporate Supply
+                                                        </option>
+
+                                                    </select>
+
+                                                </div>
+
+                                            </div>
+
+
+
+                                            {/* EVENT DATE */}
+                                            <div className="col-md-6">
+
+                                                <label htmlFor="contact-event_date" className="form-label">
+
+                                                    Event / Delivery Date
+
+                                                </label>
+
+                                                <div className="input-group custom-group">
+
+                                                    <span className="input-group-text">
+
+                                                        <FaCalendarAlt />
+
+                                                    </span>
+
+                                                    <input
+                                                        type="date"
+                                                        id="contact-event_date" name="event_date"
+                                                        className="form-control custom-input"
+                                                    />
+
+                                                </div>
 
                                             </div>
 
 
 
                                             {/* MESSAGE */}
-                                            <div className="col-12" 
-                                                    data-aos="fade-up" 
-                                                    data-aos-delay="1200"
-                                            >
+                                            <div className="col-12">
 
-                                                <label className="form-label">
+                                                <label htmlFor="contact-message" className="form-label">
 
-                                                    Your Message
+                                                    Additional Information
 
                                                 </label>
 
                                                 <textarea
                                                     rows="6"
-                                                    className="form-control custom-input"
-                                                    placeholder="Write your message..."
-                                                    name="message"
-                                                    required
+                                                    id="contact-message" name="message"
+                                                    className="form-control custom-textarea"
+                                                    placeholder="Write your requirements..."
                                                     maxLength={5000}
                                                 ></textarea>
 
@@ -513,34 +636,25 @@ const ContactSection = () => {
 
 
 
-                                            {/* FORM STATUS MESSAGE */}
-                                            {formStatus.message && (
-                                                <div className="col-12">
-                                                    <div
-                                                        className={
-                                                            formStatus.type === "success"
-                                                                ? "alert alert-success"
-                                                                : "alert alert-danger"
-                                                        }
+                                            {/* BUTTON */}
+                                            <div className="col-12 text-center">
+
+                                                {formStatus.message && (
+                                                    <p
+                                                        className={formStatus.type === "success" ? "alert alert-success mt-3" : "alert alert-danger mt-3"}
                                                         role="status"
                                                         aria-live="polite"
                                                     >
                                                         {formStatus.message}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {/* BUTTON */}
-                                            <div className="col-12">
+                                                    </p>
+                                                )}
 
                                                 <button
                                                     type="submit"
                                                     className="btn btn-dark rounded-pill px-5 py-3"
-                                                    data-aos="fade-up"
-                                                    data-aos-delay="1000"
                                                     disabled={isSubmitting}
                                                 >
-                                                    {isSubmitting ? "Sending..." : "Send Message"}
+                                                    {isSubmitting ? "Sending Enquiry..." : "Submit Enquiry"}
                                                 </button>
 
                                             </div>
@@ -564,8 +678,8 @@ const ContactSection = () => {
 
                 <div className="container-fluid">
 
-                    <div className="map-wrapper" 
-                        data-aos="zoom-in" 
+                    <div className="map-wrapper"
+                        data-aos="zoom-in"
                         data-aos-delay="1000"
                     >
                         <iframe
