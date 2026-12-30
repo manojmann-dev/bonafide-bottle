@@ -5,7 +5,7 @@ import { Helmet } from "react-helmet-async";
 import AOS from "aos";
 import "aos/dist/aos.css";
 
-import "./contactus-style.css"; 
+import "./contactus-style.css";
 import {
     FaUser,
     FaEnvelope,
@@ -22,21 +22,13 @@ import { PiClockLight } from "react-icons/pi";
 
 const ContactSection = () => {
     useEffect(() => {
-
         AOS.init({
-
             duration: 1200,
-
             once: false,
-
             mirror: true,
-
             offset: 80,
-
             easing: "ease-out-cubic",
-
         });
-
     }, []);
 
     const pending = useRef(false);
@@ -159,8 +151,6 @@ const ContactSection = () => {
                     content="https://bonafidewater.com/contact-us"
                 />
 
-
-
                 {/* TWITTER SEO */}
                 <meta
                     name="twitter:card"
@@ -181,8 +171,6 @@ const ContactSection = () => {
                     name="twitter:image"
                     content="https://yourwebsite.com/images/contact-banner.jpg"
                 />
-
-
 
                 {/* CANONICAL URL */}
                 <link
@@ -231,7 +219,6 @@ const ContactSection = () => {
                                 data-aos="fade-up"
                                 data-aos-delay="1200"
                             >
-
                                 Let’s Connect With Bonafide
 
                             </h2>
@@ -240,7 +227,6 @@ const ContactSection = () => {
                                 data-aos="fade-up"
                                 data-aos-delay="1300"
                             >
-
                                 Get in touch with our team for hospitality partnerships,
                                 premium water supply services, and business inquiries.
 
@@ -258,13 +244,11 @@ const ContactSection = () => {
 
                                 <div className="contact-info-wrapper h-100">
 
-
                                     {/* CONTACT CARD */}
                                     <div className="contact-info-card"
                                         data-aos="fade-up"
                                         data-aos-delay="1000"
                                     >
-
                                         <div className="contact-icon">
 
                                             <PiMapPinLight size={40}/>
@@ -272,11 +256,8 @@ const ContactSection = () => {
                                         </div>
 
                                         <div>
-
                                             <h5 className="fw-bold mb-2">
-
                                                 Office Address
-
                                             </h5>
 
                                             <p className="mb-0 text-muted">
